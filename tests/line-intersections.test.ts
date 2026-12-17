@@ -45,13 +45,40 @@ describe("getSegmentIntersection", () => {
   })
 
   test("should return null for collinear overlapping segments", () => {
-    // Current implementation returns null for collinear cases due to denominator being zero.
-    // A specific intersection point isn't well-defined for overlap.
     const a = { x: 0, y: 0 }
     const b = { x: 10, y: 0 }
     const u = { x: 5, y: 0 }
     const v = { x: 15, y: 0 }
     expect(getSegmentIntersection(a, b, u, v)).toBeNull()
+    expect(getSegmentIntersection(a, b, u, a)).toBeNull()
+    expect(getSegmentIntersection(a, b, b, a)).toBeNull()
+  })
+
+  test("returns the unique endpoint where collinear segments meet", () => {
+    const a = { x: 0, y: 0 }
+    const b = { x: 4, y: 0 }
+    const c = { x: 8, y: 0 }
+    expect(getSegmentIntersection(a, b, { ...b }, c)).toEqual(b)
+    expect(getSegmentIntersection(b, a, b, c)).toEqual(b)
+    expect(getSegmentIntersection(c, b, a, b)).toEqual(b)
+    expect(getSegmentIntersection(b, c, a, b)).toEqual(b)
+  })
+
+  test("handles vertical and diagonal collinear contacts", () => {
+    const p = { x: 1, y: 3 }
+    const top = { x: 1, y: 5 }
+    const bottom = { x: 1, y: -1 }
+    expect(getSegmentIntersection(top, p, p, bottom)).toEqual(p)
+    const left = { x: -1, y: 5 }
+    const right = { x: 4, y: 0 }
+    expect(getSegmentIntersection(left, p, right, p)).toEqual(p)
+  })
+
+  test("keeps returning null for zero-length segments", () => {
+    const a = { x: 0, y: 0 }
+    const b = { x: 4, y: 0 }
+    expect(getSegmentIntersection(a, a, a, b)).toBeNull()
+    expect(getSegmentIntersection(a, b, b, b)).toBeNull()
   })
 
   test("should return intersection point when intersection is at an endpoint", () => {

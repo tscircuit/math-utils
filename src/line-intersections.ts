@@ -152,12 +152,19 @@ export function getSegmentIntersection(
 
   const denominator = dx1 * dy2 - dy1 * dx2
 
-  // Check if lines are parallel or collinear
   if (Math.abs(denominator) < 1e-10) {
-    // Lines are parallel or collinear
-    // We could add checks for collinear overlapping segments if needed,
-    // but for now, we return null as a single intersection point doesn't exist.
-    // The doSegmentsIntersect function handles collinearity checks if only a boolean is needed.
+    if (denominator !== 0) return null
+
+    // Parallel segments have a unique intersection only if they meet
+    // end-to-end. Align their directions to exclude positive-length overlap.
+    const dirAB = Math.sign(dx1 === 0 ? dy1 : dx1)
+    const dirUV = Math.sign(dx1 === 0 ? dy2 : dx2)
+    if (dirAB === 0 || dirUV === 0) return null
+    const sameDirection = dirAB === dirUV
+    const start = sameDirection ? u : v
+    const end = sameDirection ? v : u
+    if (a.x === end.x && a.y === end.y) return { x: a.x, y: a.y }
+    if (b.x === start.x && b.y === start.y) return { x: b.x, y: b.y }
     return null
   }
 
