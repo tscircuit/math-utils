@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { grid } from "../src/grid"
+import { doSegmentsIntersect } from "../src/line-intersections"
 
 describe("grid", () => {
   test("basic 2x2 grid with default spacing", () => {
@@ -106,5 +107,34 @@ describe("grid", () => {
     // When not centered, it should start from 0,0
     expect(cells[0].center.x).toBe(5)
     expect(cells[0].center.y).toBe(15)
+  })
+
+  test("a trace along the middle column meets a trace ending at the origin", () => {
+    const cells = grid({ rows: 5, cols: 5, xSpacing: 2.54, ySpacing: 2.54 })
+    const origin = { x: 0, y: 0 }
+
+    expect(
+      doSegmentsIntersect(
+        cells[2].center,
+        cells[22].center,
+        { x: -2.54, y: 0 },
+        origin,
+      ),
+    ).toBe(true)
+    expect(cells[12].center).toEqual(origin)
+  })
+
+  test("adjacent cells share exact edges at fractional pitches", () => {
+    const cells = grid({ rows: 5, cols: 5, xSpacing: 2.54, ySpacing: 2.54 })
+
+    expect(cells[0].bottomRight.x).toBe(cells[1].topLeft.x)
+    expect(cells[0].bottomRight.y).toBe(cells[5].topLeft.y)
+  })
+
+  test("uncentered cells share edges when the width is not evenly divisible", () => {
+    const cells = grid({ rows: 1, cols: 3, width: 1, centered: false })
+
+    expect(cells[0].bottomRight.x).toBe(cells[1].topLeft.x)
+    expect(cells[2].bottomRight.x).toBe(1)
   })
 })

@@ -38,13 +38,10 @@ export function grid({
   const effectiveXSpacing = xSpacing ?? 1
   const effectiveYSpacing = ySpacing ?? 1
 
-  // Calculate cell dimensions
-  const totalWidth = width ?? cols * effectiveXSpacing
-  const totalHeight = height ?? rows * effectiveYSpacing
-
-  // Calculate centering offsets if needed
-  const centeringOffsetX = centered ? -totalWidth / 2 : 0
-  const centeringOffsetY = centered ? -totalHeight / 2 : 0
+  // Locate edges in grid units first so neighbors use the same coordinate.
+  // An explicit zero dimension previously contributed no centering offset.
+  const originCol = centered && width !== 0 ? cols / 2 : 0
+  const originRow = centered && height !== 0 ? rows / 2 : 0
 
   const cellWidth = width ? width / cols : effectiveXSpacing
   const cellHeight = height ? height / rows : effectiveYSpacing
@@ -55,30 +52,22 @@ export function grid({
     for (let col = 0; col < cols; col++) {
       const index = row * cols + col
 
-      // Calculate center position
-      const centerX =
-        offsetX + centeringOffsetX + col * cellWidth + cellWidth / 2
-      const rawCenterY = offsetY + row * cellHeight + cellHeight / 2
-
-      // Adjust Y coordinate based on yDirection
-      const centerY =
-        yDirection === "cartesian"
-          ? offsetY +
-            centeringOffsetY +
-            (rows - 1 - row) * cellHeight +
-            cellHeight / 2
-          : offsetY + centeringOffsetY + row * cellHeight + cellHeight / 2
+      const x = col - originCol
+      const y = (yDirection === "cartesian" ? rows - 1 - row : row) - originRow
 
       cells.push({
         index,
-        center: { x: centerX, y: centerY },
+        center: {
+          x: offsetX + (x + 0.5) * cellWidth,
+          y: offsetY + (y + 0.5) * cellHeight,
+        },
         topLeft: {
-          x: centerX - cellWidth / 2,
-          y: centerY + cellHeight / 2,
+          x: offsetX + x * cellWidth,
+          y: offsetY + (y + 1) * cellHeight,
         },
         bottomRight: {
-          x: centerX + cellWidth / 2,
-          y: centerY - cellHeight / 2,
+          x: offsetX + (x + 1) * cellWidth,
+          y: offsetY + y * cellHeight,
         },
         row,
         col,
