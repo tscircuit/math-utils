@@ -1,11 +1,53 @@
 import { describe, expect, test } from "bun:test"
-import { doSegmentsIntersect } from "../src/line-intersections"
+import {
+  doesLineIntersectLine,
+  doSegmentsIntersect,
+  pointToSegmentDistance,
+} from "../src/line-intersections"
 import {
   segmentToBoundsMinDistance,
   segmentToBoxMinDistance,
   segmentToCircleMinDistance,
   segmentToSegmentMinDistance,
 } from "../src/segment-distance"
+
+describe("clearance at a segment endpoint", () => {
+  const a = { x: 3, y: 0 }
+  const b = { x: 0.1, y: 0 }
+  const u = { x: -5, y: 1 }
+  const v = { x: -0.15, y: 0 }
+
+  test("a segment contains its own endpoint in either direction", () => {
+    expect(pointToSegmentDistance(b, a, b)).toBe(0)
+    expect(pointToSegmentDistance(b, b, a)).toBe(0)
+  })
+
+  test("reversing a trace preserves contact at the exact thickness", () => {
+    for (const [p, q, r, s] of [
+      [a, b, u, v],
+      [b, a, u, v],
+      [a, b, v, u],
+      [b, a, v, u],
+    ]) {
+      expect(
+        doesLineIntersectLine([p, q], [r, s], { lineThickness: 0.25 }),
+      ).toBe(true)
+      expect(segmentToSegmentMinDistance(p, q, r, s)).toBe(0.25)
+      expect(
+        doesLineIntersectLine([p, q], [r, s], { lineThickness: 0.25 - 1e-12 }),
+      ).toBe(false)
+    }
+  })
+
+  test("a tangent circle has no clearance at the endpoint", () => {
+    const circle = { ...v, radius: 0.25 }
+    expect(segmentToCircleMinDistance(a, b, circle)).toBe(0)
+    expect(segmentToCircleMinDistance(b, a, circle)).toBe(0)
+    expect(
+      segmentToCircleMinDistance(a, b, { ...v, radius: 0.25 - 1e-12 }),
+    ).toBeGreaterThan(0)
+  })
+})
 
 describe("segmentToSegmentMinDistance", () => {
   test("separated ButterStick DDR diagonals keep their distance in either direction", () => {
